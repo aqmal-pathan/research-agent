@@ -5,5 +5,5 @@ jinja2
 python-multipart
 python-dotenv
 sqlalchemy
-psycopg2-binary
+psycopg[binary]
 fpdf2
