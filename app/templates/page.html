@@ -4,56 +4,84 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Company research agent</title>
 <style>
-:root{color-scheme:light dark}
-body{font:16px/1.5 Georgia,serif;max-width:46rem;margin:auto;padding:1rem;overflow-wrap:anywhere}
-input,button{font:inherit;padding:.4rem;margin:.2rem 0;max-width:100%}
-article{border-top:3px solid #0f766e;margin-top:2rem}
-.tag{font:bold .8rem system-ui;border:1px solid;padding:0 .3rem;white-space:nowrap}
+:root{color-scheme:light dark;--bg:#eef3f3;--card:#fff;--ink:#132120;--mute:#566867;--line:#dbe5e4;--accent:#0f766e;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1615;--card:#162221;--ink:#e5eeed;--mute:#9bb0ae;--line:#2a3b39;--accent:#2dd4bf;--on:#06201c}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,sans-serif;overflow-wrap:anywhere}
+header{background:#0b3b37;color:#fff;padding:1.4rem 1rem}
+header div,main{max-width:52rem;margin:auto}
+header a{color:inherit;text-decoration:none;font-size:1.5rem;font-weight:700}
+main{padding:1rem}
+a{color:var(--accent)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:1.1rem 1.25rem;margin-bottom:1rem}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+input{font:inherit;color:inherit;background:transparent;border:1px solid var(--line);border-radius:6px;padding:.55rem .7rem;flex:1;min-width:12rem}
+button{font:inherit;font-weight:600;background:var(--accent);color:var(--on);border:0;border-radius:6px;padding:.6rem 1.2rem;cursor:pointer}
+button:disabled{opacity:.6;cursor:wait}
+h2{margin:0;font-size:1.5rem}h3{font-size:1rem;margin:1.3rem 0 .3rem;color:var(--accent)}
+.facts{list-style:none;margin:0;padding:0}
+.facts li{display:flex;justify-content:space-between;gap:1rem;padding:.5rem 0;border-top:1px solid var(--line)}
+.meta{text-align:right;flex:none;max-width:35%;font-size:.8rem}
+.tag{display:inline-block;border-radius:99px;padding:0 .6rem;font-size:.75rem;font-weight:600;border:1px solid}
 .Verified{color:#15803d}.Inferred{color:#b45309}.Notfound{color:#dc2626}
+details,.mute{color:var(--mute);font-size:.85rem}
+.fit{border:1px solid var(--accent);border-radius:8px;padding:.6rem .8rem;margin:.8rem 0}
+@media(max-width:34rem){.facts li{display:block}.meta{text-align:left;max-width:none}}
 </style>
 </head>
 <body>
-{% macro tag(t) %}<span class="tag {{ t.replace(' ','') }}">{{ t }}</span>{% endmacro %}
-{% macro fact(f) %}{{ f.value }}{% if f.role %}, {{ f.role }}{% endif %} {{ tag(f.tag) }}
-{% if f.url %}<a href="{{ f.url }}" target="_blank" rel="noopener">source</a>{% endif %}{% endmacro %}
-<h1><a href="/">Company research agent</a></h1>
-<form method="post" action="/research" enctype="multipart/form-data">
-  <input name="company" placeholder="Company name" aria-label="Company name">
-  <input name="hint" placeholder="Website or city (optional)" aria-label="Website or city">
-  <p>Or a CSV (company,hint), up to 5: <input type="file" name="file" accept=".csv"></p>
-  <button>Research</button>
+{% macro tag(t) %}<span class="tag {{ t|replace(' ','') }}">{{ t }}</span>{% endmacro %}
+{% macro fact(f) %}<li><div>{{ f.value }}{% if f.role %} <span class="mute">({{ f.role }})</span>{% endif %}
+  {% if f.quote %}<details><summary>Show proof</summary><q>{{ f.quote }}</q></details>{% endif %}</div>
+  <div class="meta">{{ tag(f.tag) }}{% if f.url %}<br><a href="{{ f.url }}" target="_blank" rel="noopener">{{ f.url.split('/')[2]|replace('www.','') }}</a>{% endif %}</div></li>{% endmacro %}
+<header><div><a href="/">Company research agent</a><br>Meeting briefs where every fact shows its source.</div></header>
+<main>
+<form class="card" method="post" action="/research" enctype="multipart/form-data" data-slow>
+  <div class="row">
+    <input name="company" placeholder="Company name" aria-label="Company name">
+    <input name="hint" placeholder="Website or city (optional)" aria-label="Website or city">
+    <button>Research</button>
+  </div>
+  <p class="mute">Or upload a CSV (company,hint) with up to 5 companies: <input type="file" name="file" accept=".csv" aria-label="CSV file"></p>
 </form>
-<form method="post" action="/simulate">
-  <p>WhatsApp simulator:</p>
+<form class="card row" method="post" action="/simulate" data-slow>
+  <strong>WhatsApp simulator</strong>
   <input name="message" placeholder="Send a company name" aria-label="Message" required>
   <button>Send message</button>
 </form>
-{% for e in errors or [] %}<p><strong>{{ e }}</strong></p>{% endfor %}
-{% if reply %}<h2>Bot reply</h2><pre style="white-space:pre-wrap">{{ reply }}</pre>{% endif %}
+<p id="wait" class="card" role="status" hidden>Searching the web and checking facts. This takes about a minute per company.</p>
+{% for e in errors or [] %}<p class="card"><strong>{{ e }}</strong></p>{% endfor %}
+{% if reply %}<div class="card"><h3>WhatsApp message preview</h3><pre style="white-space:pre-wrap;font:inherit">{{ reply }}</pre></div>{% endif %}
 {% for b in briefs or [] %}
-<article>
+<article class="card">
   <h2>{{ b.company }}</h2>
-  <p>Business model: <strong>{{ b.business_model.type }}</strong> {{ tag(b.business_model.tag) }}</p>
-  <ul>{% for f in b.business_model.evidence %}<li>{{ fact(f) }}</li>{% endfor %}</ul>
-  <h3>What they do</h3><p>{{ fact(b.summary) }}</p>
-  <h3>Size</h3><p>{{ fact(b['size']) }}</p>
-  {% for key in ['locations','news','competitors','people'] %}
-    <h3>{{ 'Decision-makers' if key == 'people' else key|title }}</h3>
-    <ul>{% for f in b[key] %}<li>{{ fact(f) }}</li>{% endfor %}</ul>
+  <p>{{ b.business_model.type }} {{ tag(b.business_model.tag) }}</p>
+  {% if b.meeting_prep.fit %}<p class="fit"><strong>Fit:</strong> {{ b.meeting_prep.fit }} {{ tag('Inferred') }}</p>{% endif %}
+  {% set sections = [('Business model evidence', b.business_model.evidence), ('What they do', [b.summary]), ('Size', [b['size']]), ('Locations', b.locations), ('Recent news', b.news), ('Competitors', b.competitors), ('Decision-makers', b.people)] %}
+  {% for title, items in sections %}
+    <h3>{{ title }}</h3><ul class="facts">{% for f in items %}{{ fact(f) }}{% else %}<li>Not found</li>{% endfor %}</ul>
   {% endfor %}
   <h3>Discovery questions {{ tag('Inferred') }}</h3>
   <ol>{% for q in b.meeting_prep.questions %}<li>{{ q }}</li>{% endfor %}</ol>
   <h3>Likely objections {{ tag('Inferred') }}</h3>
-  {% for o in b.meeting_prep.objections %}<p><strong>{{ o.objection }}</strong><br>{{ o.response }}</p>{% endfor %}
+  {% for o in b.meeting_prep.objections %}<p><strong>“{{ o.objection }}”</strong><br>{{ o.response }}</p>{% endfor %}
   <p>Export: {% for f in ['pdf','csv','json'] %}<a href="/export/{{ b.id }}.{{ f }}">{{ f|upper }}</a> {% endfor %}</p>
-  <form method="post" action="/send/{{ b.id }}">
-    <input name="number" placeholder="919876543210" aria-label="WhatsApp number" required>
+  <form class="row" method="post" action="/send/{{ b.id }}">
+    <input name="number" placeholder="WhatsApp number, e.g. 919876543210" aria-label="WhatsApp number" required>
     <button>Send to WhatsApp</button>
   </form>
 </article>
 {% endfor %}
-<h2>History</h2>
-<ul>{% for h in history %}<li><a href="/brief/{{ h.id }}">{{ h.company }}</a>, {{ h.created }}</li>
-{% else %}<li>No briefs yet. Research a company above.</li>{% endfor %}</ul>
+<section class="card">
+  <h3>History</h3>
+  <ul class="facts">{% for h in history %}<li><a href="/brief/{{ h.id }}">{{ h.company }}</a><span class="mute">{{ h.created }}</span></li>
+  {% else %}<li>No briefs yet. Research a company above.</li>{% endfor %}</ul>
+</section>
+</main>
+<script>
+document.querySelectorAll('form[data-slow]').forEach(f => f.addEventListener('submit', () => {
+  f.querySelector('button').disabled = true;
+  document.getElementById('wait').hidden = false;
+}));
+</script>
 </body>
 </html>

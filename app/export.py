@@ -11,7 +11,9 @@ def rows(b):
     for key in ("summary", "size", "locations", "news", "competitors", "people"):
         for f in b[key] if isinstance(b[key], list) else [b[key]]:
             value = f["value"] + (f" ({f['role']})" if f.get("role") else "")
-            yield key.title(), value, f["tag"], f["url"] or ""
+            yield ("Decision-makers" if key == "people" else key.title()), value, f["tag"], f["url"] or ""
+    if b["meeting_prep"].get("fit"):
+        yield "Fit", b["meeting_prep"]["fit"], "Inferred", ""
     for q in b["meeting_prep"].get("questions", []):
         yield "Discovery question", q, "Inferred", ""
     for o in b["meeting_prep"].get("objections", []):
@@ -28,13 +30,26 @@ def to_csv(b):
 def to_pdf(b):
     pdf = FPDF()
     pdf.add_page()
+    teal, black = (15, 118, 110), (25, 25, 25)
 
-    def line(s, size=10):
-        pdf.set_font("Helvetica", size=size)
+    def line(s, size=10, style="", color=black):
+        pdf.set_font("Helvetica", style, size)
+        pdf.set_text_color(*color)
         safe = s.encode("latin-1", "replace").decode("latin-1")  # built-in fonts are Latin-1 only
-        pdf.multi_cell(0, 6, safe, new_x="LMARGIN", new_y="NEXT")
+        pdf.multi_cell(0, size * 0.52, safe, new_x="LMARGIN", new_y="NEXT")
 
-    line(b["company"], 16)
+    line(b["company"], 20, "B", teal)
+    last = None
     for section, value, tag, url in rows(b):
-        line(f"{section}: {value} [{tag}] {url}")
+        if section != last:
+            pdf.ln(3)
+            line(section, 12, "B", teal)
+            last = section
+        line(f"{value}  [{tag}]")
+        if url:  # short clickable link under each fact
+            pdf.set_font("Helvetica", "U", 8)
+            pdf.set_text_color(90, 90, 90)
+            short = url[:95].encode("latin-1", "replace").decode("latin-1")
+            pdf.cell(0, 4, short, link=url, new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(1)
     return bytes(pdf.output())

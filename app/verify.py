@@ -1,6 +1,8 @@
 """Hallucination guard: plain code, not the LLM, decides every tag."""
 import re
 
+LEADER = r"\b(founder|cofounder|owner|ceo|cto|cfo|coo|chief|director|president|head|managing|chairman|vp)\b"
+
 def norm(text):
     return re.sub(r"[^a-z0-9]+", " ", str(text).lower()).strip()
 
@@ -19,7 +21,7 @@ def check(fact, sources, kind="text"):
     if kind == "figure":  # every number must appear in the quote
         real = real and all(n in quote.split() for n in re.findall(r"\d+", value))
     if kind == "person":  # the name must appear in the quote
-        real = real and norm(value) in quote
+        real = real and norm(value) in quote and bool(re.search(LEADER, quote))
     if not real and kind != "text":
         return not_found()  # never guess people or figures
     result = {"value": value, "tag": "Verified" if real else "Inferred",
@@ -32,7 +34,8 @@ def check(fact, sources, kind="text"):
 def verify_all(raw, sources):
     model = raw.get("business_model") or {}
     evidence = [check(f, sources) for f in model.get("evidence") or []]
-    evidence = [f for f in evidence if f["tag"] != "Not found"]
+    evidence = [f for f in evidence if f["tag"] != "Not found"
+                and norm(f["value"]) not in ("b2b", "b2c", "both")]
     tags = {f["tag"] for f in evidence}
     out = {
         "business_model": {

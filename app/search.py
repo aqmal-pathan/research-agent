@@ -17,7 +17,8 @@ RETRY = {
 def tavily(query):
     r = httpx.post("https://api.tavily.com/search",
                    headers={"Authorization": f"Bearer {os.environ['TAVILY_API_KEY']}"},
-                   json={"query": query, "max_results": 4}, timeout=30)
+                   json={"query": query, "max_results": 4,
+                         "exclude_domains": ["tavily.com"]}, timeout=30)
     r.raise_for_status()
     return r.json()["results"]
 

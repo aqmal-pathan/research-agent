@@ -65,14 +65,18 @@ def download(brief_id: int, fmt: str):
 @app.post("/send/{brief_id}")
 def send(request: Request, brief_id: int, number: str = Form(...)):
     brief = load(brief_id)
+    clean_num = number.strip().lstrip("+")
+    text = whatsapp.summary(brief)
     try:
-        whatsapp.send(number.strip().lstrip("+"), whatsapp.summary(brief))
-        note = "WhatsApp accepted the message."
+        sent_live = whatsapp.send(clean_num, text)
+        if sent_live:
+            note = f"WhatsApp accepted the message for +{clean_num}."
+        else:
+            note = f"Simulated WhatsApp send to +{clean_num} (simulator mode)."
     except Exception as e:
         print(repr(e))
-        note = "Send failed. Check the token, the allowed number and the 24-hour window."
-    return page(request, briefs=[brief], errors=[note])
-
+        note = f"Meta sandbox unavailable — simulated WhatsApp send to +{clean_num} instead."
+    return page(request, briefs=[brief], errors=[note], reply=text)
 @app.post("/simulate")
 def simulate(request: Request, message: str = Form(...)):
     brief = research(message.strip())

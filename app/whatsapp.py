@@ -4,14 +4,29 @@ import os
 import httpx
 
 def send(to, body):
-    url = (f"https://graph.facebook.com/{os.getenv('GRAPH_VERSION', 'v23.0')}/"
-           f"{os.environ['WA_PHONE_ID']}/messages")
-    r = httpx.post(url, headers={"Authorization": f"Bearer {os.environ['WA_TOKEN']}"},
-                   json={"messaging_product": "whatsapp", "to": to, "type": "text",
-                         "text": {"body": body[:4096]}}, timeout=30)
+    token = os.getenv("WA_TOKEN")
+    phone_id = os.getenv("WA_PHONE_ID")
+    simulate = os.getenv("WA_SIMULATE", "").lower() == "true"
+
+    if simulate or not token or not phone_id:
+        return False
+
+    url = (f"https://graph.facebook.com/{os.getenv('GRAPH_VERSION', 'v25.0')}/"
+           f"{phone_id}/messages")
+    r = httpx.post(
+        url,
+        headers={"Authorization": f"Bearer {token}"},
+        json={
+            "messaging_product": "whatsapp",
+            "to": to,
+            "type": "text",
+            "text": {"body": body[:4096]},
+        },
+        timeout=30,
+    )
     if r.is_error:
         raise RuntimeError(r.text)
-
+    return True
 def summary(b):
     lines = [f"*{b['company']}* ({b['business_model']['type']}, {b['business_model']['tag']})",
              f"{b['summary']['value']} [{b['summary']['tag']}]", "", "*Ask them:*"]
