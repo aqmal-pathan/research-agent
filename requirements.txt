@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+httpx
+jinja2
+python-multipart
+python-dotenv
+sqlalchemy
+psycopg2-binary
+fpdf2

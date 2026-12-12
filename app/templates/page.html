@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Company research agent</title>
+<style>
+:root{color-scheme:light dark}
+body{font:16px/1.5 Georgia,serif;max-width:46rem;margin:auto;padding:1rem;overflow-wrap:anywhere}
+input,button{font:inherit;padding:.4rem;margin:.2rem 0;max-width:100%}
+article{border-top:3px solid #0f766e;margin-top:2rem}
+.tag{font:bold .8rem system-ui;border:1px solid;padding:0 .3rem;white-space:nowrap}
+.Verified{color:#15803d}.Inferred{color:#b45309}.Notfound{color:#dc2626}
+</style>
+</head>
+<body>
+{% macro tag(t) %}<span class="tag {{ t.replace(' ','') }}">{{ t }}</span>{% endmacro %}
+{% macro fact(f) %}{{ f.value }}{% if f.role %}, {{ f.role }}{% endif %} {{ tag(f.tag) }}
+{% if f.url %}<a href="{{ f.url }}" target="_blank" rel="noopener">source</a>{% endif %}{% endmacro %}
+<h1><a href="/">Company research agent</a></h1>
+<form method="post" action="/research" enctype="multipart/form-data">
+  <input name="company" placeholder="Company name" aria-label="Company name">
+  <input name="hint" placeholder="Website or city (optional)" aria-label="Website or city">
+  <p>Or a CSV (company,hint), up to 5: <input type="file" name="file" accept=".csv"></p>
+  <button>Research</button>
+</form>
+<form method="post" action="/simulate">
+  <p>WhatsApp simulator:</p>
+  <input name="message" placeholder="Send a company name" aria-label="Message" required>
+  <button>Send message</button>
+</form>
+{% for e in errors or [] %}<p><strong>{{ e }}</strong></p>{% endfor %}
+{% if reply %}<h2>Bot reply</h2><pre style="white-space:pre-wrap">{{ reply }}</pre>{% endif %}
+{% for b in briefs or [] %}
+<article>
+  <h2>{{ b.company }}</h2>
+  <p>Business model: <strong>{{ b.business_model.type }}</strong> {{ tag(b.business_model.tag) }}</p>
+  <ul>{% for f in b.business_model.evidence %}<li>{{ fact(f) }}</li>{% endfor %}</ul>
+  <h3>What they do</h3><p>{{ fact(b.summary) }}</p>
+  <h3>Size</h3><p>{{ fact(b['size']) }}</p>
+  {% for key in ['locations','news','competitors','people'] %}
+    <h3>{{ 'Decision-makers' if key == 'people' else key|title }}</h3>
+    <ul>{% for f in b[key] %}<li>{{ fact(f) }}</li>{% endfor %}</ul>
+  {% endfor %}
+  <h3>Discovery questions {{ tag('Inferred') }}</h3>
+  <ol>{% for q in b.meeting_prep.questions %}<li>{{ q }}</li>{% endfor %}</ol>
+  <h3>Likely objections {{ tag('Inferred') }}</h3>
+  {% for o in b.meeting_prep.objections %}<p><strong>{{ o.objection }}</strong><br>{{ o.response }}</p>{% endfor %}
+  <p>Export: {% for f in ['pdf','csv','json'] %}<a href="/export/{{ b.id }}.{{ f }}">{{ f|upper }}</a> {% endfor %}</p>
+  <form method="post" action="/send/{{ b.id }}">
+    <input name="number" placeholder="919876543210" aria-label="WhatsApp number" required>
+    <button>Send to WhatsApp</button>
+  </form>
+</article>
+{% endfor %}
+<h2>History</h2>
+<ul>{% for h in history %}<li><a href="/brief/{{ h.id }}">{{ h.company }}</a>, {{ h.created }}</li>
+{% else %}<li>No briefs yet. Research a company above.</li>{% endfor %}</ul>
+</body>
+</html>
