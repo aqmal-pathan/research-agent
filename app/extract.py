@@ -44,12 +44,12 @@ business_model.evidence: 2-3 facts whose value names the signal in plain words
 (client type, pricing model or product), such as "Sells to government contractors". Never just "B2B".
 people: only founders, owners, directors, C-level or department heads, and the quote
 must contain both the name and the leadership title. Leave out ordinary employees.
-competitors: only companies selling a similar product or service.
+competitors: only the 2 or 3 closest ones, in the same country and market.
 A FACT is {{"value": "...", "source": "S1", "quote": "exact words copied from that source"}}.
 Return JSON:
 {{"business_model": {{"type": "B2B|B2C|Both|Unknown", "evidence": [FACT]}},
 "summary": FACT, "size": FACT, "locations": [FACT], "news": [FACT],
-"competitors": only the 2 or 3 closest ones, in the same country and market.
+"competitors": [FACT],
 "people": [{{"value": "person name", "role": "...", "source": "S1", "quote": "..."}}]}}
 
 SOURCES:
