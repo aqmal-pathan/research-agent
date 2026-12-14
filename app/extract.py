@@ -35,7 +35,7 @@ A FACT is {{"value": "...", "source": "S1", "quote": "exact words copied from th
 Return JSON:
 {{"business_model": {{"type": "B2B|B2C|Both|Unknown", "evidence": [FACT]}},
 "summary": FACT, "size": FACT, "locations": [FACT], "news": [FACT],
-"competitors": [FACT],
+"competitors": only the 2 or 3 closest ones, in the same country and market.
 "people": [{{"value": "person name", "role": "...", "source": "S1", "quote": "..."}}]}}
 
 SOURCES:
@@ -46,9 +46,8 @@ def meeting_prep(company, facts):
 You are preparing to meet "{company}", a possible CUSTOMER of yours. You do not work for them.
 Facts about them:
 {json.dumps(facts)}
-Return JSON:
-{{"fit": "one honest sentence: would they plausibly need your offer, and why (say if the fit is weak)",
-"questions": [3 discovery questions that link their business model to your offer],
-"objections": [2 items of {{"objection": "what THEY might say against buying YOUR offer",
-                          "response": "how you answer"}}]}}
-Do not invent facts, figures or offer terms.""")
+r.raise_for_status()
+        data = json.loads(r.json()["candidates"][0]["content"]["parts"][0]["text"])
+        if isinstance(data, list) and data and isinstance(data[0], dict):
+            return data[0]
+        return data
