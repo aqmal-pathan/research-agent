@@ -8,6 +8,7 @@ from fastapi.responses import PlainTextResponse
 from fastapi.templating import Jinja2Templates
 from . import db, export, whatsapp
 from .agent import research
+from .validate import NotACompany, clean_company
 
 app = FastAPI()
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
@@ -39,6 +40,8 @@ def run(request: Request, company: str = Form(""), hint: str = Form(""),
     for name, extra in jobs[:5]:
         try:
             briefs.append(research(name, extra))
+        except NotACompany as e:  # a message meant for the user
+            errors.append(str(e))
         except Exception as e:
             print(name, repr(e))  # details stay in the server log
             errors.append(f"{name}: research failed ({type(e).__name__}). Try again.")
@@ -79,7 +82,10 @@ def send(request: Request, brief_id: int, number: str = Form(...)):
     return page(request, briefs=[brief], errors=[note], reply=text)
 @app.post("/simulate")
 def simulate(request: Request, message: str = Form(...)):
-    brief = research(message.strip())
+    try:
+        brief = research(message.strip())
+    except NotACompany as e:  # show the same reply WhatsApp would get
+        return page(request, errors=[str(e)], reply=str(e))
     return page(request, briefs=[brief], reply=whatsapp.summary(brief))
 
 @app.get("/webhook")
@@ -92,8 +98,11 @@ def verify_webhook(request: Request):
 
 def reply_to(sender, company):
     try:
+        company = clean_company(company)  # reject junk before saying "Researching..."
         whatsapp.send(sender, f"Researching {company}. This takes about a minute.")
         whatsapp.send(sender, whatsapp.summary(research(company)))
+    except NotACompany as e:
+        whatsapp.send(sender, str(e))
     except Exception as e:
         print("WhatsApp job failed:", repr(e))
 
