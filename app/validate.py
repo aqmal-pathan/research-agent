@@ -53,11 +53,12 @@ def clean_company(text):
     return short if short and norm(short) in norm(name) else name  # the LLM may only trim, never rewrite
 
 
+
+SUFFIXES = {"pvt", "ltd", "private", "limited", "llp", "inc", "corp", "llc", "co", "company"}
+
 def mentioned(company, sources):
-    """Layer 3: do the search results really talk about this company?
-    Catches a search engine answering a different question than the one asked."""
-    words = [w for w in norm(company).split() if len(w) > 2 and w not in IGNORE]
+    words = [w for w in re.findall(r"[a-z0-9]+", company.lower()) if w not in SUFFIXES]
     if not words:
-        return True
-    found = set(norm(" ".join(s["title"] + " " + s["text"] for s in sources.values())).split())
-    return sum(w in found for w in words) / len(words) >= 0.6
+        return False
+    blob = " ".join(f"{s['title']} {s['text']}" for s in sources.values()).lower()
+    return all(w in blob for w in words)
